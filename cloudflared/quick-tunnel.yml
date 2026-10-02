@@ -1,0 +1,7 @@
+# Used by `npm run tunnel` as documentation only.
+# cloudflared quick tunnels are started with:
+#   cloudflared tunnel --url http://127.0.0.1:6060 --no-autoupdate
+#
+# The printed https://*.trycloudflare.com URL can be passed to the Flutter app:
+#   flutter run --dart-define=API_BASE_URL=https://xxxx.trycloudflare.com/api
+url: http://127.0.0.1:6060

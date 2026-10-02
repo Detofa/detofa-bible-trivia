@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# NestJS API
+/dist
+*.sqlite
+*.sqlite3
+/data
+.cloudflared-credentials/
+
+admin@detofa.local
+password123

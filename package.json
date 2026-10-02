@@ -2,25 +2,37 @@
   "name": "detofa-web",
   "version": "0.1.0",
   "private": true,
+  "description": "Detofa Bible Trivia — Next.js web UI and API",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 6060",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "start": "next start --port 6060",
+    "seed": "tsx scripts/seed.ts",
+    "lint": "eslint .",
+    "tunnel": "cloudflared tunnel --url http://127.0.0.1:6060 --protocol http2 --no-autoupdate",
+    "dev:public": "concurrently -k -n web,tunnel -c cyan,magenta \"npm run dev\" \"npm run tunnel\""
   },
   "dependencies": {
     "next": "16.3.6",
+    "pg": "^8.16.3",
+    "pg-hstore": "^2.3.4",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "reflect-metadata": "^0.2.2",
+    "sequelize": "^6.37.7",
+    "sequelize-typescript": "^2.1.6",
+    "sqlite3": "^5.1.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "concurrently": "^9.2.1",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "tailwindcss": "^4",
+    "tsx": "^4.20.5",
     "typescript": "^5"
   }
 }

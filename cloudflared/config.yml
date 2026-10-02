@@ -1,0 +1,19 @@
+# Named Cloudflare Tunnel template for the Detofa API.
+# Quick tunnels (npm run tunnel) do not need this file.
+#
+# Setup:
+#   1. cloudflared tunnel login
+#   2. cloudflared tunnel create detofa-api
+#   3. Replace TUNNEL_ID and credentials-file below
+#   4. Map a hostname in the Cloudflare dashboard (or via cloudflared tunnel route dns)
+#   5. cloudflared tunnel --config cloudflared/config.yml run
+#
+# The NestJS app MUST listen on 127.0.0.1:6060.
+
+tunnel: TUNNEL_ID
+credentials-file: C:\Users\finga\.cloudflared\TUNNEL_ID.json
+
+ingress:
+  - hostname: ${CLOUDFLARE_TUNNEL_HOSTNAME}
+    service: http://127.0.0.1:6060
+  - service: http_status:404

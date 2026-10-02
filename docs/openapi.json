@@ -1,0 +1,1815 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_health",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Service is up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness check",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/bible-versions": {
+      "get": {
+        "operationId": "BibleVersionController_list",
+        "parameters": [
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Version catalog, optionally filtered by language",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BibleVersionResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Bible versions",
+        "tags": [
+          "bible-versions"
+        ]
+      }
+    },
+    "/api/verses/daily": {
+      "get": {
+        "description": "Fetches today’s liturgical reading from open Bible APIs (bible-api.com / Bible SuperSearch), caches it, and attaches generated knowledge questions.",
+        "operationId": "VerseController_getDaily",
+        "parameters": [
+          {
+            "name": "version",
+            "required": false,
+            "in": "query",
+            "description": "Bible version code",
+            "schema": {
+              "example": "KJV",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "Calendar day YYYY-MM-DD. Defaults to today.",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "2026-09-19",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daily verse for the resolved language and version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerseResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No verse stored for that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Daily verse",
+        "tags": [
+          "verses"
+        ]
+      }
+    },
+    "/api/verses/today": {
+      "get": {
+        "description": "Same as GET /verses/daily.",
+        "operationId": "VerseController_getToday",
+        "parameters": [
+          {
+            "name": "version",
+            "required": false,
+            "in": "query",
+            "description": "Bible version code",
+            "schema": {
+              "example": "KJV",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "Calendar day YYYY-MM-DD. Defaults to today.",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "2026-09-19",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daily verse for the resolved language and version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerseResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No verse stored for that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Daily verse (Flutter alias)",
+        "tags": [
+          "verses"
+        ]
+      }
+    },
+    "/api/verses/daily/quiz": {
+      "get": {
+        "description": "At least 100 knowledge questions from today’s Gospel. The client should show a score after every 5 answers.",
+        "operationId": "VerseController_getDailyQuiz",
+        "parameters": [
+          {
+            "name": "version",
+            "required": false,
+            "in": "query",
+            "description": "Bible version code",
+            "schema": {
+              "example": "KJV",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "Calendar day YYYY-MM-DD. Defaults to today.",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "2026-09-19",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "100 questions for the daily verse, with a checkpoint every 5",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyQuizResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Verse or questions unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Knowledge quiz for today’s verse",
+        "tags": [
+          "verses"
+        ]
+      }
+    },
+    "/api/verses/{id}/bookmark": {
+      "post": {
+        "operationId": "VerseController_bookmark",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-user-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "description": "Defaults to anonymous until auth is added",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bookmark saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkVerseResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Verse not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unable to save bookmark",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Bookmark a verse",
+        "tags": [
+          "verses"
+        ]
+      }
+    },
+    "/api/trivia/weekly": {
+      "get": {
+        "description": "ISO week (Monday–Sunday). At least 100 questions mixed from the week’s liturgical Gospels. The client should show a score after every 5 answers.",
+        "operationId": "TriviaController_getWeekly",
+        "parameters": [
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "weekStartDate",
+            "required": false,
+            "in": "query",
+            "description": "Monday of the ISO week (YYYY-MM-DD). Defaults to the current week.",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "2026-09-14",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Questions for the requested week and language",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyTriviaResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No trivia for that week",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Weekly trivia questions",
+        "tags": [
+          "trivia"
+        ]
+      }
+    },
+    "/api/trivia/submit": {
+      "post": {
+        "description": "Grades answers server-side and stores a UserScore.",
+        "operationId": "TriviaController_submit",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitTriviaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Score and per-question results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitTriviaResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown question IDs or invalid payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit answers",
+        "tags": [
+          "trivia"
+        ]
+      }
+    },
+    "/api/trivia/scores": {
+      "post": {
+        "description": "Accepts { correct, total, percentage, languageCode, weekId }.",
+        "operationId": "TriviaController_submitScore",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitScoreDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted score",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitScoreResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "correct cannot exceed total",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit pre-computed score (Flutter)",
+        "tags": [
+          "trivia"
+        ]
+      }
+    },
+    "/api/internal/calendar": {
+      "get": {
+        "description": "General Roman Calendar for any date range: seasons, Sundays (Year A/B/C), solemnities, feasts, and the weekday Gospel of the Roman Lectionary.",
+        "operationId": "CalendarSyncController_list",
+        "parameters": [
+          {
+            "name": "start",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-09-08",
+              "type": "string"
+            }
+          },
+          {
+            "name": "end",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-09-28",
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-calendar-sync-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liturgical titles and themes for the range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LiturgicalDayResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid calendar sync key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "calendar-sync": []
+          }
+        ],
+        "summary": "List liturgical calendar days",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/api/internal/calendar/compile-week": {
+      "get": {
+        "operationId": "CalendarSyncController_compileWeek",
+        "parameters": [
+          {
+            "name": "weekStartDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-09-14",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "sw"
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "KJV",
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-calendar-sync-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "description": "Preferred language: en, fr, or sw. Query `lang` overrides this.",
+            "schema": {
+              "type": "string",
+              "example": "en"
+            }
+          },
+          {
+            "name": "X-Bible-Version",
+            "in": "header",
+            "required": false,
+            "description": "Bible version code (KJV, NABRE, LouisSegond, Aelf, SwahiliUV).",
+            "schema": {
+              "type": "string",
+              "example": "KJV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Seven daily verses plus the LLM prompt payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompileWeekResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid calendar sync key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No verses stored for that week",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "calendar-sync": []
+          }
+        ],
+        "summary": "Compile a week of verses and a trivia generation prompt",
+        "tags": [
+          "calendar"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Detofa Bible Trivia API",
+    "description": "Multilingual Catholic daily verse and weekly trivia API (English, French, Swahili). Language and Bible version resolve from query params (`lang`, `version`), then `Accept-Language` / `X-Bible-Version` headers, then defaults (en + KJV / LouisSegond / SwahiliUV).",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "health",
+      "description": "Liveness"
+    },
+    {
+      "name": "bible-versions",
+      "description": "Available Bible translations"
+    },
+    {
+      "name": "verses",
+      "description": "Daily liturgical verse"
+    },
+    {
+      "name": "trivia",
+      "description": "Weekly quiz and scores"
+    },
+    {
+      "name": "calendar",
+      "description": "Internal liturgical calendar and trivia prompt compiler"
+    }
+  ],
+  "servers": [
+    {
+      "url": "http://127.0.0.1:6060",
+      "description": "Local"
+    },
+    {
+      "url": "http://localhost:6060",
+      "description": "Local (localhost)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "calendar-sync": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Calendar-Sync-Key",
+        "description": "Required only when CALENDAR_SYNC_KEY is set."
+      }
+    },
+    "schemas": {
+      "HealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "service": {
+            "type": "string",
+            "example": "detofa-bible-trivia-server"
+          },
+          "port": {
+            "type": "string",
+            "example": "6060"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-09-19T08:49:43.494Z"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "port",
+          "timestamp"
+        ]
+      },
+      "BibleVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "c68ca396-85b8-4ce6-8bb8-4954456119b1",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "KJV"
+          },
+          "name": {
+            "type": "string",
+            "example": "King James Version"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr",
+              "sw"
+            ],
+            "example": "en"
+          },
+          "languageCode": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr",
+              "sw"
+            ],
+            "example": "en",
+            "description": "Alias of language for the Flutter client"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "language",
+          "languageCode"
+        ]
+      },
+      "VerseQuizQuestionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "d1812a83-0c0e-4881-ab82-fab49d04b5e1",
+            "format": "uuid"
+          },
+          "prompt": {
+            "type": "string",
+            "example": "Complete this Scripture: “For God so loved the ______ …”"
+          },
+          "question": {
+            "type": "string",
+            "example": "Complete this Scripture: “For God so loved the ______ …”"
+          },
+          "options": {
+            "example": [
+              "world",
+              "temple",
+              "nation",
+              "city"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correctAnswer": {
+            "type": "string",
+            "example": "world"
+          },
+          "correctIndex": {
+            "type": "number",
+            "example": 0
+          },
+          "explanation": {
+            "type": "string",
+            "example": "Drawn from John 3:16, a public-domain Bible text."
+          }
+        },
+        "required": [
+          "id",
+          "prompt",
+          "question",
+          "options",
+          "correctAnswer",
+          "correctIndex",
+          "explanation"
+        ]
+      },
+      "VerseResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "aa60c39c-4f22-4565-8b40-c8b62ae658cd",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-09-19",
+            "description": "Calendar day YYYY-MM-DD"
+          },
+          "reference": {
+            "type": "string",
+            "example": "Luke 8:21"
+          },
+          "text": {
+            "type": "string",
+            "example": "And he answered and said unto them, My mother and my brethren are these which hear the word of God, and do it."
+          },
+          "language": {
+            "type": "string",
+            "example": "en"
+          },
+          "versionId": {
+            "type": "string",
+            "example": "c68ca396-85b8-4ce6-8bb8-4954456119b1",
+            "format": "uuid"
+          },
+          "versionCode": {
+            "type": "string",
+            "example": "KJV"
+          },
+          "versionName": {
+            "type": "string",
+            "example": "King James Version"
+          },
+          "bookmarked": {
+            "type": "boolean",
+            "example": false
+          },
+          "liturgicalTitle": {
+            "type": "string",
+            "example": "Saturday of the 24th Week in Ordinary Time"
+          },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "example": "bible-api.com"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerseQuizQuestionDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "reference",
+          "text",
+          "language",
+          "versionId",
+          "versionCode",
+          "bookmarked",
+          "questions"
+        ]
+      },
+      "ErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "statusCode": {
+            "type": "number",
+            "example": 404
+          },
+          "error": {
+            "type": "string",
+            "example": "NotFound"
+          },
+          "message": {
+            "example": "No daily verse found for 2026-09-19 (en/KJV).",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/verses/daily"
+          }
+        },
+        "required": [
+          "success",
+          "statusCode",
+          "error",
+          "message",
+          "path"
+        ]
+      },
+      "DailyQuizResponseDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-09-19"
+          },
+          "reference": {
+            "type": "string",
+            "example": "Luke 8:21"
+          },
+          "verseId": {
+            "type": "string",
+            "example": "aa60c39c-4f22-4565-8b40-c8b62ae658cd",
+            "format": "uuid"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerseQuizQuestionDto"
+            }
+          },
+          "totalQuestions": {
+            "type": "number",
+            "example": 100
+          },
+          "checkpointEvery": {
+            "type": "number",
+            "example": 5,
+            "description": "Show a score checkpoint after this many questions"
+          }
+        },
+        "required": [
+          "date",
+          "reference",
+          "verseId",
+          "questions",
+          "totalQuestions",
+          "checkpointEvery"
+        ]
+      },
+      "BookmarkVerseResponseDto": {
+        "type": "object",
+        "properties": {
+          "bookmarked": {
+            "type": "boolean",
+            "example": true
+          },
+          "verseId": {
+            "type": "string",
+            "example": "aa60c39c-4f22-4565-8b40-c8b62ae658cd",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "bookmarked",
+          "verseId"
+        ]
+      },
+      "TriviaQuestionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "d1812a83-0c0e-4881-ab82-fab49d04b5e1",
+            "format": "uuid"
+          },
+          "prompt": {
+            "type": "string",
+            "example": "September 14 is the Feast of the Exaltation of the Holy Cross. What does John 3:16 teach is the reason the Father gave his only Son?",
+            "description": "Flutter client field (same as question)"
+          },
+          "question": {
+            "type": "string",
+            "example": "September 14 is the Feast of the Exaltation of the Holy Cross. What does John 3:16 teach is the reason the Father gave his only Son?"
+          },
+          "options": {
+            "example": [
+              "To reward the righteous who already kept the Law",
+              "Because God so loved the world, that believers might have eternal life",
+              "To establish an earthly kingdom in Jerusalem at once",
+              "To abolish the Old Testament entirely"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correctAnswer": {
+            "type": "string",
+            "example": "Because God so loved the world, that believers might have eternal life"
+          },
+          "correctIndex": {
+            "type": "number",
+            "example": 1,
+            "description": "Zero-based index of the correct option"
+          },
+          "explanation": {
+            "type": "string",
+            "example": "The Gospel of the Holy Cross (John 3:13-17) presents the lifting up of the Son as the sign of the Father’s saving love."
+          },
+          "language": {
+            "type": "string",
+            "example": "en"
+          },
+          "weekStartDate": {
+            "type": "string",
+            "example": "2026-09-14"
+          },
+          "weekEndDate": {
+            "type": "string",
+            "example": "2026-09-20"
+          }
+        },
+        "required": [
+          "id",
+          "prompt",
+          "question",
+          "options",
+          "correctAnswer",
+          "correctIndex",
+          "explanation",
+          "language",
+          "weekStartDate",
+          "weekEndDate"
+        ]
+      },
+      "WeeklyTriviaResponseDto": {
+        "type": "object",
+        "properties": {
+          "weekStartDate": {
+            "type": "string",
+            "example": "2026-09-14"
+          },
+          "weekEndDate": {
+            "type": "string",
+            "example": "2026-09-20"
+          },
+          "language": {
+            "type": "string",
+            "example": "en"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriviaQuestionResponseDto"
+            }
+          },
+          "totalQuestions": {
+            "type": "number",
+            "example": 100
+          },
+          "checkpointEvery": {
+            "type": "number",
+            "example": 5,
+            "description": "Show a score checkpoint after this many questions"
+          }
+        },
+        "required": [
+          "weekStartDate",
+          "weekEndDate",
+          "language",
+          "questions",
+          "totalQuestions",
+          "checkpointEvery"
+        ]
+      },
+      "TriviaAnswerDto": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "example": "d1812a83-0c0e-4881-ab82-fab49d04b5e1"
+          },
+          "answer": {
+            "type": "string",
+            "example": "Behold your mother",
+            "description": "Option text, correctAnswer, or 0-based option index"
+          }
+        },
+        "required": [
+          "questionId",
+          "answer"
+        ]
+      },
+      "SubmitTriviaDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "example": "anonymous"
+          },
+          "weekStartDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-09-14"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr",
+              "sw"
+            ],
+            "example": "en"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr",
+              "sw"
+            ],
+            "example": "en"
+          },
+          "answers": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriviaAnswerDto"
+            }
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "TriviaAnswerDetailDto": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "example": "d1812a83-0c0e-4881-ab82-fab49d04b5e1",
+            "format": "uuid"
+          },
+          "correct": {
+            "type": "boolean",
+            "example": true
+          },
+          "correctAnswer": {
+            "type": "string",
+            "example": "Because God so loved the world, that believers might have eternal life"
+          },
+          "explanation": {
+            "type": "string",
+            "example": "The Gospel of the Holy Cross (John 3:13-17) presents the lifting up of the Son as the sign of the Father’s saving love."
+          },
+          "reason": {
+            "type": "string",
+            "example": "unknown_question"
+          }
+        },
+        "required": [
+          "questionId",
+          "correct"
+        ]
+      },
+      "SubmitTriviaResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "e6d6f699-4417-4c5c-adb3-e1c6079d7ab3",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "example": "test-user"
+          },
+          "score": {
+            "type": "number",
+            "example": 1,
+            "description": "Number of correct answers"
+          },
+          "total": {
+            "type": "number",
+            "example": 1
+          },
+          "percentage": {
+            "type": "number",
+            "example": 100
+          },
+          "weekStartDate": {
+            "type": "string",
+            "example": "2026-09-14"
+          },
+          "language": {
+            "type": "string",
+            "example": "en"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-09-19T08:49:44.026Z"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriviaAnswerDetailDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "score",
+          "total",
+          "percentage",
+          "weekStartDate",
+          "language",
+          "completedAt",
+          "details"
+        ]
+      },
+      "SubmitScoreDto": {
+        "type": "object",
+        "properties": {
+          "correct": {
+            "type": "number",
+            "minimum": 0,
+            "example": 4
+          },
+          "total": {
+            "type": "number",
+            "minimum": 0,
+            "example": 5
+          },
+          "percentage": {
+            "type": "number",
+            "minimum": 0,
+            "example": 80
+          },
+          "languageCode": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr",
+              "sw"
+            ],
+            "example": "en"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr",
+              "sw"
+            ],
+            "example": "en"
+          },
+          "weekId": {
+            "type": "string",
+            "example": "2026-09-14"
+          },
+          "weekStartDate": {
+            "type": "string",
+            "example": "2026-09-14"
+          },
+          "userId": {
+            "type": "string",
+            "example": "anonymous"
+          }
+        },
+        "required": [
+          "correct",
+          "total"
+        ]
+      },
+      "SubmitScoreResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "e6d6f699-4417-4c5c-adb3-e1c6079d7ab3",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "example": "anonymous"
+          },
+          "score": {
+            "type": "number",
+            "example": 4
+          },
+          "total": {
+            "type": "number",
+            "example": 5
+          },
+          "percentage": {
+            "type": "number",
+            "example": 80
+          },
+          "weekStartDate": {
+            "type": "string",
+            "example": "2026-09-14"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true,
+            "example": "en"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-09-19T08:49:44.026Z"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "score",
+          "total",
+          "percentage",
+          "weekStartDate",
+          "completedAt"
+        ]
+      },
+      "LocalizedTextDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "example": "Feast of the Exaltation of the Holy Cross"
+          },
+          "fr": {
+            "type": "string",
+            "example": "Fête de l’Exaltation de la Sainte Croix"
+          },
+          "sw": {
+            "type": "string",
+            "example": "Sikukuu ya Kuinuliwa kwa Msalaba Mtakatifu"
+          }
+        },
+        "required": [
+          "en",
+          "fr",
+          "sw"
+        ]
+      },
+      "LiturgicalDayResponseDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-09-14"
+          },
+          "rank": {
+            "type": "string",
+            "enum": [
+              "solemnity",
+              "feast",
+              "memorial",
+              "sunday",
+              "weekday"
+            ],
+            "example": "feast"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "season": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "readingTheme": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "gospelReference": {
+            "type": "string",
+            "example": "John 3:13-17",
+            "description": "Gospel of the day from the Roman Lectionary"
+          },
+          "sundayCycle": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ],
+            "example": "A"
+          }
+        },
+        "required": [
+          "date",
+          "rank",
+          "title",
+          "season",
+          "readingTheme",
+          "gospelReference",
+          "sundayCycle"
+        ]
+      },
+      "WeekVersePromptDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-09-14"
+          },
+          "liturgicalTitle": {
+            "type": "string",
+            "example": "Feast of the Exaltation of the Holy Cross"
+          },
+          "readingTheme": {
+            "type": "string",
+            "example": "The Cross is the sign of God’s saving love"
+          },
+          "reference": {
+            "type": "string",
+            "example": "John 3:16"
+          },
+          "text": {
+            "type": "string",
+            "example": "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
+          },
+          "language": {
+            "enum": [
+              "en",
+              "fr",
+              "sw"
+            ],
+            "type": "string",
+            "example": "en"
+          }
+        },
+        "required": [
+          "date",
+          "liturgicalTitle",
+          "readingTheme",
+          "reference",
+          "text",
+          "language"
+        ]
+      },
+      "TriviaPromptPayloadDto": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "enum": [
+              "en",
+              "fr",
+              "sw"
+            ],
+            "type": "string",
+            "example": "en"
+          },
+          "weekStartDate": {
+            "type": "string",
+            "example": "2026-09-14"
+          },
+          "weekEndDate": {
+            "type": "string",
+            "example": "2026-09-20"
+          },
+          "system": {
+            "type": "string",
+            "example": "You are a Catholic theologian and catechist writing weekly Bible trivia for the Detofa app."
+          },
+          "user": {
+            "type": "string",
+            "example": "Compile these 7 daily verses from the Catholic calendar into 5 multiple-choice trivia questions."
+          },
+          "expectedSchema": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "questions": [
+                {
+                  "question": "string",
+                  "options": [
+                    "string",
+                    "string",
+                    "string",
+                    "string"
+                  ],
+                  "correctAnswer": "string",
+                  "explanation": "string"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "language",
+          "weekStartDate",
+          "weekEndDate",
+          "system",
+          "user",
+          "expectedSchema"
+        ]
+      },
+      "CompileWeekResponseDto": {
+        "type": "object",
+        "properties": {
+          "verses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekVersePromptDto"
+            }
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/TriviaPromptPayloadDto"
+          }
+        },
+        "required": [
+          "verses",
+          "prompt"
+        ]
+      }
+    }
+  }
+}
