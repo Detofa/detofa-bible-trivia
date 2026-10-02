@@ -104,14 +104,14 @@ async function loadTrivia(
   to: string | undefined,
   limit: number,
 ): Promise<TriviaQuestion[]> {
-  const where: WhereOptions = { ...whereBase };
-  if (from || to) {
-    const weekOverlap: WhereOptions[] = [];
-    // Inclusive overlap: week intersects [from, to].
-    if (from) weekOverlap.push({ weekEndDate: { [Op.gte]: from } });
-    if (to) weekOverlap.push({ weekStartDate: { [Op.lte]: to } });
-    where[Op.and] = weekOverlap;
-  }
+  const weekOverlap: WhereOptions[] = [];
+  if (from) weekOverlap.push({ weekEndDate: { [Op.gte]: from } });
+  if (to) weekOverlap.push({ weekStartDate: { [Op.lte]: to } });
+
+  const where: WhereOptions = {
+    ...whereBase,
+    ...(weekOverlap.length ? { [Op.and]: weekOverlap } : {}),
+  };
 
   return TriviaQuestion.findAll({
     where,
@@ -152,10 +152,10 @@ async function loadVerseQuestions(
     }
   }
 
-  const where: WhereOptions = { ...whereBase };
-  if (verseIds) {
-    where.verseId = { [Op.in]: verseIds };
-  }
+  const where: WhereOptions = {
+    ...whereBase,
+    ...(verseIds ? { verseId: { [Op.in]: verseIds } } : {}),
+  };
 
   return VerseQuestion.findAll({
     where,

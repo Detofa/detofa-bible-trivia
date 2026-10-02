@@ -19,7 +19,10 @@ function createSequelize(): Sequelize {
   const logging = config.logging ? console.log : false;
 
   if (config.dialect === "sqlite") {
-    const storage = resolve(process.cwd(), config.sqliteStorage);
+    const storage = resolve(
+      /*turbopackIgnore: true*/ process.cwd(),
+      config.sqliteStorage,
+    );
     mkdirSync(dirname(storage), { recursive: true });
     return new Sequelize({
       dialect: "sqlite",
