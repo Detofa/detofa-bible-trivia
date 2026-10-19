@@ -7,7 +7,7 @@
     "dev": "next dev --port 6060",
     "build": "next build",
     "start": "next start --port 6060",
-    "seed": "tsx scripts/seed.ts",
+    "seed": "tsx --env-file=.env scripts/seed.ts",
     "lint": "eslint .",
     "tunnel": "cloudflared tunnel --url http://127.0.0.1:6060 --protocol http2 --no-autoupdate",
     "dev:public": "concurrently -k -n web,tunnel -c cyan,magenta \"npm run dev\" \"npm run tunnel\""

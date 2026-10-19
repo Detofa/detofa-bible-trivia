@@ -1,4 +1,4 @@
-import { Op } from "sequelize";
+import { Op, UniqueConstraintError } from "sequelize";
 import {
   buildVerseSegments,
   type VerseSegment,
@@ -29,6 +29,8 @@ import {
   hasAdultDifficultyMix,
   hasBalancedCompleteMix,
 } from "./verse-question-generator";
+
+const QUESTION_INSERT_CHUNK = 25;
 
 export interface VerseQuestionResponse {
   id: string;
@@ -214,20 +216,41 @@ async function resolveVerse(
     );
   }
 
-  const [verse] = await Verse.findOrCreate({
-    where: {
-      date,
-      versionId: version.id,
-      language: context.language,
-    },
-    defaults: {
-      date,
-      versionId: version.id,
-      language: context.language,
-      reference: fetched.reference,
-      text: fetched.text,
-    },
-  });
+  // Prefer create + re-fetch over findOrCreate: Sequelize can return a
+  // client-side UUID that never landed in Postgres under concurrency.
+  const where = {
+    date,
+    versionId: version.id,
+    language: context.language,
+  };
+  let verse = await Verse.findOne({ where });
+  if (!verse) {
+    try {
+      verse = await Verse.create({
+        ...where,
+        reference: fetched.reference,
+        text: fetched.text,
+      });
+    } catch (error) {
+      if (!(error instanceof UniqueConstraintError)) {
+        throw error;
+      }
+      verse = await Verse.findOne({ where });
+      if (!verse) {
+        throw error;
+      }
+    }
+  }
+
+  const persisted = await Verse.findByPk(verse.id);
+  if (!persisted) {
+    throw new ApiError(
+      500,
+      `Verse row was not persisted for ${date}.`,
+      "InternalServerError",
+    );
+  }
+  verse = persisted;
 
   // Prefer API verse breakdown when available by encoding numbers into text
   // for later parsing (no schema migration required).
@@ -273,8 +296,11 @@ async function ensureQuestions(
   verse: Verse,
   ageBand: AgeBand = "over10",
 ): Promise<VerseQuestion[]> {
+  const verseId = String(verse.getDataValue("id") ?? verse.id);
+  const language = verse.language;
+
   const existing = await VerseQuestion.findAll({
-    where: { verseId: verse.id, language: verse.language, ageBand },
+    where: { verseId, language, ageBand },
     order: [["createdAt", "ASC"]],
   });
   const active = existing.filter(
@@ -288,7 +314,7 @@ async function ensureQuestions(
     ) &&
     !answersUseEnglishBookNames(
       active.slice(0, QUIZ_MIN_QUESTIONS).map((row) => row.correctAnswer),
-      verse.language as Language,
+      language as Language,
     ) &&
     (ageBand !== "over10" ||
       hasAdultDifficultyMix(
@@ -307,35 +333,64 @@ async function ensureQuestions(
     });
   }
 
+  const dateValue = verse.getDataValue("date") ?? verse.date;
+  const date =
+    typeof dateValue === "string"
+      ? dateValue.slice(0, 10)
+      : toDateOnly(dateValue instanceof Date ? dateValue : new Date(String(dateValue)));
+
   const generated = generateQuestionsForVerse({
-    date: verse.date,
+    date,
     reference: verse.reference,
     text: verse.text
       .replace(/\d+¶/g, "")
       .replace(/\n+/g, " ")
       .replace(/\s+/g, " ")
       .trim(),
-    language: verse.language as Language,
+    language: language as Language,
     ageBand,
   }).slice(0, QUIZ_MIN_QUESTIONS);
 
-  await VerseQuestion.bulkCreate(
-    generated.map((row) => ({
-      verseId: verse.id,
+  const sequelize = Verse.sequelize;
+  if (!sequelize) {
+    throw new ApiError(500, "Database is not initialized.", "InternalServerError");
+  }
+
+  await sequelize.transaction(async (transaction) => {
+    const locked = await Verse.findByPk(verseId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!locked) {
+      throw new ApiError(
+        500,
+        `Cannot create questions: verse ${verseId} is missing.`,
+        "InternalServerError",
+      );
+    }
+
+    const rows = generated.map((row) => ({
+      verseId,
       question: row.question,
       options: row.options,
       correctAnswer: row.correctAnswer,
       explanation: row.explanation,
       language: row.language,
       ageBand: row.ageBand,
-      status: "active",
-    })),
-  );
+      status: "active" as const,
+    }));
+
+    for (let i = 0; i < rows.length; i += QUESTION_INSERT_CHUNK) {
+      await VerseQuestion.bulkCreate(rows.slice(i, i + QUESTION_INSERT_CHUNK), {
+        transaction,
+      });
+    }
+  });
 
   const refreshed = await VerseQuestion.findAll({
     where: {
-      verseId: verse.id,
-      language: verse.language,
+      verseId,
+      language,
       ageBand,
       status: "active",
     },
