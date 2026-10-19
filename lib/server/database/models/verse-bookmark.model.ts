@@ -35,7 +35,12 @@ export class VerseBookmark extends Model {
   })
   declare verseId: string;
 
-  @BelongsTo(() => Verse)
+  // constraints: false — avoid self-FK from model reload; see ensureForeignKeys.
+  @BelongsTo(() => Verse, {
+    foreignKey: "verseId",
+    targetKey: "id",
+    constraints: false,
+  })
   declare verse?: Verse;
 
   @Column({

@@ -152,4 +152,95 @@ async function ensureSchemaPatches(
   for (const model of sequelize.modelManager.models) {
     await model.sync();
   }
+
+  // Sequelize-typescript can self-reference FKs when models reload under Next.
+  // Always force the real parent tables after sync.
+  await ensureForeignKeys(sequelize, dialect);
+}
+
+/**
+ * Repair FKs that wrongly point at the child table (e.g. verseId → verse_questions).
+ */
+async function ensureForeignKeys(
+  sequelize: Sequelize,
+  dialect: "sqlite" | "postgres",
+): Promise<void> {
+  if (dialect !== "postgres") {
+    return;
+  }
+
+  const repairs: Array<{
+    table: string;
+    name: string;
+    expectedRef: string;
+  }> = [
+    {
+      table: "verse_questions",
+      name: "verse_questions_verseId_fkey",
+      expectedRef: "verses",
+    },
+    {
+      table: "verse_bookmarks",
+      name: "verse_bookmarks_verseId_fkey",
+      expectedRef: "verses",
+    },
+    {
+      table: "verses",
+      name: "verses_versionId_fkey",
+      expectedRef: "bible_versions",
+    },
+  ];
+
+  for (const repair of repairs) {
+    try {
+      const [rows] = await sequelize.query(
+        `SELECT c.conname AS name, pg_get_constraintdef(c.oid) AS def
+         FROM pg_constraint c
+         JOIN pg_class t ON t.oid = c.conrelid
+         WHERE t.relname = :table
+           AND c.contype = 'f'
+           AND (c.conname = :name OR lower(c.conname) = lower(:name))`,
+        {
+          replacements: { table: repair.table, name: repair.name },
+        },
+      );
+
+      const constraints = Array.isArray(rows)
+        ? (rows as Array<{ name?: string; def?: string }>)
+        : [];
+      const correct = constraints.find(
+        (row) =>
+          row.def &&
+          (row.def.includes(`REFERENCES ${repair.expectedRef}(`) ||
+            row.def.includes(`REFERENCES "${repair.expectedRef}"(`)),
+      );
+      if (correct && constraints.length === 1) {
+        continue;
+      }
+
+      for (const row of constraints) {
+        if (!row.name) continue;
+        await sequelize.query(
+          `ALTER TABLE "${repair.table}" DROP CONSTRAINT IF EXISTS "${row.name}"`,
+        );
+      }
+
+      const fkColumn =
+        repair.name === "verses_versionId_fkey" ? "versionId" : "verseId";
+      const onDelete =
+        repair.expectedRef === "bible_versions" ? "NO ACTION" : "CASCADE";
+      await sequelize.query(
+        `ALTER TABLE "${repair.table}"
+         ADD CONSTRAINT "${repair.name}"
+         FOREIGN KEY ("${fkColumn}") REFERENCES "${repair.expectedRef}"(id)
+         ON UPDATE CASCADE ON DELETE ${onDelete}`,
+      );
+      console.warn(
+        `[db] repaired FK ${repair.name} → ${repair.expectedRef}(id)`,
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn(`[db] FK repair skipped (${repair.name}): ${message}`);
+    }
+  }
 }

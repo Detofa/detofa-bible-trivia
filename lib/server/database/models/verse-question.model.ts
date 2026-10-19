@@ -30,7 +30,13 @@ export class VerseQuestion extends Model {
   })
   declare verseId: string;
 
-  @BelongsTo(() => Verse)
+  // constraints: false — sequelize-typescript can emit a self-FK under Next reloads.
+  // Real FK is enforced in ensureForeignKeys (lib/server/db.ts).
+  @BelongsTo(() => Verse, {
+    foreignKey: "verseId",
+    targetKey: "id",
+    constraints: false,
+  })
   declare verse?: Verse;
 
   @Column({

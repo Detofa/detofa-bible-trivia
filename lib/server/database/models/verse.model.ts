@@ -56,7 +56,12 @@ export class Verse extends Model {
   })
   declare versionId: string;
 
-  @BelongsTo(() => BibleVersion)
+  // constraints: false — DB FK is applied in ensureForeignKeys.
+  @BelongsTo(() => BibleVersion, {
+    foreignKey: "versionId",
+    targetKey: "id",
+    constraints: false,
+  })
   declare version?: BibleVersion;
 
   @Column({
