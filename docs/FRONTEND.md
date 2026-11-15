@@ -46,6 +46,8 @@ Optional: `X-User-Id` for bookmarks/scores (defaults to `anonymous` until auth e
 - `GET /api/verses/today` is an alias of `GET /api/verses/daily`.
 - `POST /api/trivia/scores` accepts the pre-computed `{ correct, total, percentage, languageCode, weekId }` payload.
 - Verse JSON includes `id`, `text`, `reference`, `versionCode`, `bookmarked`, `date`.
+- Daily verse JSON includes `readings.first`, `readings.second`, and `readings.gospel`; `second` is `null` when the Catholic lectionary has no Second Reading that day.
+- The First and Second Reading references come from the AELF Roman Catholic lectionary. A `502` is returned if a reading cannot be fetched in the requested Bible version.
 - Trivia JSON includes `id`, `prompt` (and `question`), `options`, `correctIndex`, `correctAnswer`, `explanation`.
 - Version JSON includes `code`, `name`, `language`, and `languageCode`.
 - Lists may be a raw array. The existing client also unwraps `data`, `items`, `questions`, and `versions`.
@@ -372,6 +374,46 @@ Bookmark a verse
 ### trivia
 
 Weekly quiz and scores
+
+#### `GET /api/trivia/bible`
+
+General Bible trivia (random from across Scripture)
+
+Not tied to the liturgical week. Returns a shuffled session drawn from a generated bank of **10,000+ hard general Bible** questions (66-book order, chapter counts, people, events — not Catholic-specific). Default session size is 100; a score checkpoint every 5 answers. Response includes `bankSize`.
+
+| In | Name | Required | Type | Description |
+|---|---|---|---|---|
+| query | `lang` | no | `en` \| `fr` \| `sw` |  |
+| query | `language` | no | `en` \| `fr` \| `sw` |  |
+| query | `ageBand` | no | `under10` \| `over10` | Defaults to `over10`. Alias: `age`. Hard bank is shared. |
+| query | `limit` | no | number | Max questions (1–100). Defaults to 100. |
+| header | `Accept-Language` | no | string | Preferred language: en, fr, or sw. Query `lang` overrides this. |
+
+**200** — Random hard Bible trivia session
+
+```json
+{
+  "kind": "bible",
+  "language": "en",
+  "ageBand": "over10",
+  "bankSize": 12000,
+  "questions": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "prompt": "In the Bible, which book comes immediately after Genesis?",
+      "question": "In the Bible, which book comes immediately after Genesis?",
+      "options": ["Exodus", "Leviticus", "Numbers", "Joshua"],
+      "correctAnswer": "Exodus",
+      "correctIndex": 0,
+      "explanation": "In standard Bible order, Exodus immediately follows Genesis.",
+      "language": "en",
+      "ageBand": "over10"
+    }
+  ],
+  "totalQuestions": 100,
+  "checkpointEvery": 5
+}
+```
 
 #### `GET /api/trivia/weekly`
 

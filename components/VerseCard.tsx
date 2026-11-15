@@ -6,7 +6,7 @@ import {
   type RelatedVerseItem,
 } from "@/lib/api";
 import { useSettings } from "@/lib/settings-context";
-import type { Verse } from "@/lib/types";
+import type { DailyReading, Verse } from "@/lib/types";
 import { buildVerseSegments } from "@/lib/verse-segments";
 
 export function VerseCard({
@@ -126,38 +126,67 @@ export function VerseCard({
 
   return (
     <article className="rounded-2xl bg-cream p-5 shadow-sm">
-      <p className="text-sm font-bold tracking-wide text-gold">
-        {verse.reference}
-      </p>
       {verse.liturgicalTitle ? (
         <p className="mt-2 inline-block rounded-full bg-gold-soft px-3 py-1 text-xs text-navy-deep">
           {verse.liturgicalTitle}
         </p>
       ) : null}
 
-      <div className="mt-4 space-y-3">
-        {visibleSegments.map((segment) => (
-          <p
-            key={`${segment.number}-${segment.text.slice(0, 24)}`}
-            className="text-lg leading-relaxed"
-          >
-            <sup className="mr-1.5 align-super text-xs font-bold text-gold">
-              {segment.number}
-            </sup>
-            <span className="italic">{segment.text}</span>
+      {verse.readings ? (
+        <div className="mt-4 space-y-5">
+          <ReadingSection
+            reading={verse.readings.first}
+            label={copy.firstReading}
+          />
+          {verse.readings.second ? (
+            <ReadingSection
+              reading={verse.readings.second}
+              label={copy.secondReading}
+            />
+          ) : (
+            <section>
+              <h2 className="text-sm font-bold text-gold">
+                {copy.secondReading}
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                {copy.secondReadingUnavailable}
+              </p>
+            </section>
+          )}
+          <ReadingSection
+            reading={verse.readings.gospel}
+            label={copy.gospelReading}
+          />
+        </div>
+      ) : (
+        <>
+          <p className="text-sm font-bold tracking-wide text-gold">
+            {verse.reference}
           </p>
-        ))}
-      </div>
-
-      {isLong ? (
-        <button
-          type="button"
-          className="mt-3 text-sm font-semibold text-navy"
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {expanded ? copy.readLess : copy.readMore}
-        </button>
-      ) : null}
+          <div className="mt-4 space-y-3">
+            {visibleSegments.map((segment) => (
+              <p
+                key={`${segment.number}-${segment.text.slice(0, 24)}`}
+                className="text-lg leading-relaxed"
+              >
+                <sup className="mr-1.5 align-super text-xs font-bold text-gold">
+                  {segment.number}
+                </sup>
+                <span className="italic">{segment.text}</span>
+              </p>
+            ))}
+          </div>
+          {isLong ? (
+            <button
+              type="button"
+              className="mt-3 text-sm font-semibold text-navy"
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? copy.readLess : copy.readMore}
+            </button>
+          ) : null}
+        </>
+      )}
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-parchment-dark pt-3">
         <button
@@ -203,6 +232,53 @@ export function VerseCard({
         />
       ) : null}
     </article>
+  );
+}
+
+function ReadingSection({
+  reading,
+  label,
+}: {
+  reading: DailyReading;
+  label: string;
+}) {
+  const { copy } = useSettings();
+  const [expanded, setExpanded] = useState(false);
+  const segments = reading.verses.length
+    ? reading.verses
+    : buildVerseSegments(reading.reference, reading.text);
+  const isLong = segments.length > 2 || reading.text.length > 220;
+  const visibleSegments = !expanded && isLong ? segments.slice(0, 2) : segments;
+
+  return (
+    <section>
+      <h2 className="text-sm font-bold text-gold">{label}</h2>
+      <p className="mt-1 text-sm font-semibold text-navy">
+        {reading.reference}
+      </p>
+      <div className="mt-2 space-y-2">
+        {visibleSegments.map((segment) => (
+          <p
+            key={`${reading.type}-${segment.number}-${segment.text.slice(0, 24)}`}
+            className="text-base leading-relaxed"
+          >
+            <sup className="mr-1.5 align-super text-xs font-bold text-gold">
+              {segment.number}
+            </sup>
+            <span className="italic">{segment.text}</span>
+          </p>
+        ))}
+      </div>
+      {isLong ? (
+        <button
+          type="button"
+          className="mt-2 text-sm font-semibold text-navy"
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? copy.readLess : copy.readMore}
+        </button>
+      ) : null}
+    </section>
   );
 }
 

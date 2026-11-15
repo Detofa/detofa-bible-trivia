@@ -134,6 +134,12 @@ export default function HomePage() {
           action={copy.startChallenge}
           href="/quiz/weekly"
         />
+        <TriviaBanner
+          title={copy.bibleTriviaTitle}
+          subtitle={copy.bibleTriviaSubtitle}
+          action={copy.startBibleTrivia}
+          href="/quiz/bible"
+        />
       </main>
     </div>
   );

@@ -29,6 +29,8 @@ import {
   hasAdultDifficultyMix,
   hasBalancedCompleteMix,
 } from "./verse-question-generator";
+import { getDailyReadings } from "./daily-readings-service";
+import type { DailyReadings } from "../types";
 
 const QUESTION_INSERT_CHUNK = 25;
 
@@ -59,6 +61,8 @@ export interface VerseResponse {
   questions: VerseQuestionResponse[];
 }
 
+export type DailyVerseResponse = VerseResponse & { readings: DailyReadings };
+
 export async function getDailyVerse(
   context: ClientContext,
   dateParam?: string,
@@ -70,6 +74,21 @@ export async function getDailyVerse(
   const questions = await ensureQuestions(verse, ageBand);
   const bookmarked = await isBookmarked(verse.id, userId);
   return toResponse(verse, bookmarked, questions);
+}
+
+export async function getDailyVerseWithReadings(
+  context: ClientContext,
+  dateParam?: string,
+  userId = "anonymous",
+): Promise<DailyVerseResponse> {
+  const verse = await getDailyVerse(context, dateParam, userId);
+  const readings = await getDailyReadings(
+    verse.date,
+    context.language,
+    verse.versionCode,
+    verse,
+  );
+  return { ...verse, readings };
 }
 
 /** Distinct calendar days that already have a cached verse for this language/version. */

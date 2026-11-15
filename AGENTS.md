@@ -54,6 +54,7 @@ Do not remove query/header fallbacks: `lang`, `version`, `Accept-Language`, `X-B
 | `GET` | `/api/verses/daily/quiz` |
 | `POST` | `/api/verses/:id/bookmark` |
 | `GET` | `/api/trivia/weekly` |
+| `GET` | `/api/trivia/bible` |
 | `POST` | `/api/trivia/submit` |
 | `POST` | `/api/trivia/scores` |
 

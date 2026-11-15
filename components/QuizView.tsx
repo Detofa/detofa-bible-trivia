@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { fetchDailyQuiz, fetchWeeklyTrivia, submitScore } from "@/lib/api";
+import {
+  fetchBibleTrivia,
+  fetchDailyQuiz,
+  fetchWeeklyTrivia,
+  submitScore,
+} from "@/lib/api";
 import { useSettings } from "@/lib/settings-context";
 import type { TriviaQuestion } from "@/lib/types";
 
@@ -13,7 +18,7 @@ type AgeBand = "under10" | "over10";
 export function QuizView({
   kind,
 }: {
-  kind: "daily" | "weekly";
+  kind: "daily" | "weekly" | "bible";
 }) {
   const { language, version, copy } = useSettings();
   const [ageBand, setAgeBand] = useState<AgeBand | null>(null);
@@ -48,7 +53,9 @@ export function QuizView({
       const session =
         kind === "daily"
           ? await fetchDailyQuiz(language, version, ageBand)
-          : await fetchWeeklyTrivia(language, ageBand);
+          : kind === "weekly"
+            ? await fetchWeeklyTrivia(language, ageBand)
+            : await fetchBibleTrivia(language, ageBand);
       setQuestions(session.questions);
       setCheckpointEvery(session.checkpointEvery);
       setWeekId(session.weekStartDate);
@@ -226,9 +233,7 @@ export function QuizView({
   if (status === "loading") {
     return (
       <p className="py-16 text-center text-muted">
-        {kind === "daily" || kind === "weekly"
-          ? copy.generatingQuiz
-          : copy.loading}
+        {kind === "bible" ? copy.loading : copy.generatingQuiz}
       </p>
     );
   }

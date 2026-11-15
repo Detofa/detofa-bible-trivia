@@ -106,7 +106,7 @@
     },
     "/api/verses/daily": {
       "get": {
-        "description": "Fetches today’s liturgical reading from open Bible APIs (bible-api.com / Bible SuperSearch), caches it, and attaches generated knowledge questions.",
+        "description": "Fetches the daily Gospel from open Bible APIs, resolves the First and optional Second Reading from the AELF Catholic lectionary, and attaches generated knowledge questions.",
         "operationId": "VerseController_getDaily",
         "parameters": [
           {
@@ -192,6 +192,16 @@
           },
           "404": {
             "description": "No verse stored for that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The Catholic lectionary or selected Bible translation could not supply a reading",
             "content": {
               "application/json": {
                 "schema": {
@@ -500,6 +510,65 @@
         "tags": [
           "verses"
         ]
+      }
+    },
+    "/api/trivia/bible": {
+      "get": {
+        "description": "Hard general Bible trivia from a generated 10,000+ bank (66-book order, chapters, people, events — not denomination-specific). Default 100 questions per session; checkpoint every 5. Includes bankSize.",
+        "operationId": "TriviaController_getBible",
+        "parameters": [
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": ["en", "fr", "sw"]
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "en",
+              "type": "string",
+              "enum": ["en", "fr", "sw"]
+            }
+          },
+          {
+            "name": "ageBand",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "over10",
+              "type": "string",
+              "enum": ["under10", "over10"]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "required": false,
+            "in": "header",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Random hard Bible trivia session from a 10k+ bank"
+          }
+        },
+        "tags": ["trivia"]
       }
     },
     "/api/trivia/weekly": {
@@ -1111,6 +1180,31 @@
             "type": "string",
             "example": "And he answered and said unto them, My mother and my brethren are these which hear the word of God, and do it."
           },
+          "readings": {
+            "type": "object",
+            "properties": {
+              "first": {
+                "$ref": "#/components/schemas/DailyReadingDto"
+              },
+              "second": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/DailyReadingDto"
+                  }
+                ],
+                "nullable": true,
+                "description": "Null on days when the Catholic lectionary does not prescribe a Second Reading."
+              },
+              "gospel": {
+                "$ref": "#/components/schemas/DailyReadingDto"
+              }
+            },
+            "required": [
+              "first",
+              "second",
+              "gospel"
+            ]
+          },
           "language": {
             "type": "string",
             "example": "en"
@@ -1157,7 +1251,51 @@
           "versionId",
           "versionCode",
           "bookmarked",
-          "questions"
+          "questions",
+          "readings"
+        ]
+      },
+      "DailyReadingDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "first",
+              "second",
+              "gospel"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "verses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "number",
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "type",
+          "reference",
+          "text",
+          "verses"
         ]
       },
       "ErrorResponseDto": {

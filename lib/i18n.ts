@@ -10,6 +10,9 @@ type Messages = {
   dailyTriviaTitle: string;
   dailyTriviaSubtitle: string;
   startDailyQuiz: string;
+  bibleTriviaTitle: string;
+  bibleTriviaSubtitle: string;
+  startBibleTrivia: string;
   chooseAgeTitle: string;
   chooseAgeSubtitle: string;
   ageUnder10: string;
@@ -34,6 +37,10 @@ type Messages = {
   bookmarkSaved: string;
   readMore: string;
   readLess: string;
+  firstReading: string;
+  secondReading: string;
+  gospelReading: string;
+  secondReadingUnavailable: string;
   next: string;
   seeResults: string;
   continueQuiz: string;
@@ -75,6 +82,10 @@ export const translations: Record<Language, Messages> = {
     dailyTriviaSubtitle:
       "100 questions on today's Scripture reading. A score appears every 5 questions.",
     startDailyQuiz: "Reflect on the reading",
+    bibleTriviaTitle: "Bible Trivia",
+    bibleTriviaSubtitle:
+      "100 hard questions drawn at random from a 10,000+ general Bible bank — book order, chapters, people, and events across Scripture.",
+    startBibleTrivia: "Play Bible Trivia",
     chooseAgeTitle: "Choose your age group",
     chooseAgeSubtitle:
       "Questions are written differently for younger and older players.",
@@ -101,6 +112,10 @@ export const translations: Record<Language, Messages> = {
     bookmarkSaved: "Verse saved",
     readMore: "Read more",
     readLess: "Read less",
+    firstReading: "First Reading",
+    secondReading: "Second Reading",
+    gospelReading: "Gospel",
+    secondReadingUnavailable: "No Second Reading is prescribed for this day.",
     next: "Next",
     seeResults: "See results",
     continueQuiz: "Continue",
@@ -141,6 +156,10 @@ export const translations: Record<Language, Messages> = {
     dailyTriviaSubtitle:
       "100 questions sur la lecture du jour. Un score s'affiche toutes les 5 questions.",
     startDailyQuiz: "Méditer la lecture",
+    bibleTriviaTitle: "Trivia biblique",
+    bibleTriviaSubtitle:
+      "100 questions difficiles tirées au hasard d’une banque générale de plus de 10 000 items bibliques — ordre des livres, chapitres, personnages et événements.",
+    startBibleTrivia: "Jouer au trivia biblique",
     chooseAgeTitle: "Choisissez votre tranche d’âge",
     chooseAgeSubtitle:
       "Les questions sont adaptées aux plus jeunes et aux plus âgés.",
@@ -167,6 +186,10 @@ export const translations: Record<Language, Messages> = {
     bookmarkSaved: "Verset enregistré",
     readMore: "Lire la suite",
     readLess: "Réduire",
+    firstReading: "Première lecture",
+    secondReading: "Deuxième lecture",
+    gospelReading: "Évangile",
+    secondReadingUnavailable: "Aucune deuxième lecture n’est prévue ce jour.",
     next: "Suivant",
     seeResults: "Voir les résultats",
     continueQuiz: "Continuer",
@@ -208,6 +231,10 @@ export const translations: Record<Language, Messages> = {
     dailyTriviaSubtitle:
       "Maswali 100 kuhusu somo la leo. Alama huonyeshwa baada ya kila maswali 5.",
     startDailyQuiz: "Tafakari somo",
+    bibleTriviaTitle: "Trivia ya Biblia",
+    bibleTriviaSubtitle:
+      "Maswali 100 magumu yaliyochaguliwa nasibu kutoka benki ya Biblia ya jumla ya zaidi ya 10,000 — mpangilio wa vitabu, sura, watu, na matukio.",
+    startBibleTrivia: "Cheza Trivia ya Biblia",
     chooseAgeTitle: "Chagua kundi la umri",
     chooseAgeSubtitle:
       "Maswali yameandikwa tofauti kwa vijana na wakubwa.",
@@ -234,6 +261,10 @@ export const translations: Record<Language, Messages> = {
     bookmarkSaved: "Aya imehifadhiwa",
     readMore: "Soma zaidi",
     readLess: "Funga",
+    firstReading: "Somo la Kwanza",
+    secondReading: "Somo la Pili",
+    gospelReading: "Injili",
+    secondReadingUnavailable: "Hakuna somo la pili lililopangwa kwa siku hii.",
     next: "Ifuatayo",
     seeResults: "Ona matokeo",
     continueQuiz: "Endelea",

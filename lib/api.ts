@@ -3,6 +3,8 @@ import type {
   Language,
   TriviaQuestion,
   TriviaSession,
+  DailyReading,
+  DailyReadings,
   Verse,
 } from "./types";
 import { buildVerseSegments } from "./verse-segments";
@@ -34,6 +36,41 @@ function parseVerses(
         .filter((item) => item.number > 0 && item.text)
     : null;
   return buildVerseSegments(reference, text, stored);
+}
+
+function parseDailyReading(raw: unknown): DailyReading | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const map = raw as Record<string, unknown>;
+  if (
+    map.type !== "first" &&
+    map.type !== "second" &&
+    map.type !== "gospel"
+  ) {
+    return null;
+  }
+
+  const reference = cleanText(map.reference);
+  const text = cleanText(map.text);
+  if (!reference || !text) return null;
+
+  return {
+    type: map.type,
+    reference,
+    text,
+    verses: parseVerses(map.verses, text, reference),
+  };
+}
+
+function parseDailyReadings(raw: unknown): DailyReadings | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const map = raw as Record<string, unknown>;
+  const first = parseDailyReading(map.first);
+  const second = map.second === null ? null : parseDailyReading(map.second);
+  const gospel = parseDailyReading(map.gospel);
+  if (!first || (map.second !== null && !second) || !gospel) {
+    return undefined;
+  }
+  return { first, second, gospel };
 }
 
 function asMap(data: unknown): Record<string, unknown> {
@@ -180,6 +217,7 @@ export async function fetchVerseOfTheDay(
     text: cleanText(json.text ?? json.content ?? ""),
     reference: cleanText(json.reference ?? json.citation ?? ""),
     verses: parseVerses(json.verses, cleanText(json.text ?? json.content ?? ""), cleanText(json.reference ?? json.citation ?? "")),
+    readings: parseDailyReadings(json.readings),
     versionId: json.versionId ? String(json.versionId) : undefined,
     versionCode: String(json.versionCode ?? json.bibleVersion ?? ""),
     versionName: json.versionName ? String(json.versionName) : undefined,
@@ -245,6 +283,18 @@ export async function fetchWeeklyTrivia(
     language,
     query: { ageBand },
     timeoutMs: 120000,
+  });
+  return parseSession(data);
+}
+
+export async function fetchBibleTrivia(
+  language: Language,
+  ageBand: "under10" | "over10",
+): Promise<TriviaSession> {
+  const data = await request<unknown>("trivia/bible", {
+    language,
+    query: { ageBand },
+    timeoutMs: 60000,
   });
   return parseSession(data);
 }

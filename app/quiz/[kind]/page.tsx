@@ -14,15 +14,20 @@ export default function QuizPage({
   const { kind } = use(params);
   const { copy } = useSettings();
 
-  if (kind !== "daily" && kind !== "weekly") {
+  if (kind !== "daily" && kind !== "weekly" && kind !== "bible") {
     notFound();
   }
 
+  const title =
+    kind === "daily"
+      ? copy.dailyTriviaTitle
+      : kind === "weekly"
+        ? copy.weeklyTriviaTitle
+        : copy.bibleTriviaTitle;
+
   return (
     <div className="min-h-screen">
-      <AppHeader
-        title={kind === "daily" ? copy.dailyTriviaTitle : copy.weeklyTriviaTitle}
-      />
+      <AppHeader title={title} />
       <QuizView kind={kind} />
     </div>
   );

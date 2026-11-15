@@ -15,11 +15,27 @@ export interface TriviaQuestion {
   explanation?: string;
 }
 
+export type DailyReadingType = "first" | "second" | "gospel";
+
+export interface DailyReading {
+  type: DailyReadingType;
+  reference: string;
+  text: string;
+  verses: Array<{ number: number; text: string }>;
+}
+
+export interface DailyReadings {
+  first: DailyReading;
+  second: DailyReading | null;
+  gospel: DailyReading;
+}
+
 export interface Verse {
   id: string;
   text: string;
   reference: string;
   verses?: Array<{ number: number; text: string }>;
+  readings?: DailyReadings;
   versionId?: string;
   versionCode?: string;
   versionName?: string;
