@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchRelatedVerses,
   type RelatedVerseItem,
@@ -18,7 +18,11 @@ export function VerseCard({
 }) {
   const { language, version, copy } = useSettings();
   const [expanded, setExpanded] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
+  const [speaking, setSpeaking] = useState<{
+    verseKey: string;
+    id: string;
+  } | null>(null);
+  const activeUtterance = useRef<SpeechSynthesisUtterance | null>(null);
   const [showRelated, setShowRelated] = useState(false);
   const [relatedStatus, setRelatedStatus] = useState<
     "idle" | "loading" | "ready" | "error"
@@ -38,6 +42,7 @@ export function VerseCard({
   const isLong = segments.length > previewCount || verse.text.length > 220;
   const visibleSegments =
     !expanded && isLong ? segments.slice(0, previewCount) : segments;
+  const speechVerseKey = `${verse.id}:${verse.reference}`;
 
   const spokenText = useMemo(() => {
     const body = segments.map((item) => item.text).join(" ");
@@ -50,6 +55,14 @@ export function VerseCard({
   const shareText = verse.liturgicalTitle
     ? `"${verse.text}" — ${verse.reference}\n${verse.liturgicalTitle}`
     : `"${verse.text}" — ${verse.reference}`;
+  const readings = verse.readings;
+  const secondReading = readings?.second;
+  const firstReadingSpeech = readings
+    ? `${copy.firstReading}. ${readings.first.reference}. ${readings.first.text}`
+    : "";
+  const secondReadingSpeech = secondReading
+    ? `${copy.secondReading}. ${secondReading.reference}. ${secondReading.text}`
+    : "";
 
   async function copyVerse() {
     await navigator.clipboard.writeText(shareText);
@@ -59,6 +72,7 @@ export function VerseCard({
   useEffect(() => {
     return () => {
       if (typeof window !== "undefined" && window.speechSynthesis) {
+        activeUtterance.current = null;
         window.speechSynthesis.cancel();
       }
     };
@@ -67,35 +81,49 @@ export function VerseCard({
   useEffect(() => {
     // Stop audio when the daily verse changes.
     if (typeof window !== "undefined" && window.speechSynthesis) {
+      activeUtterance.current = null;
       window.speechSynthesis.cancel();
     }
-    setSpeaking(false);
     setShowRelated(false);
     setRelated([]);
     setRelatedStatus("idle");
     setRelatedTheme("");
   }, [verse.id, verse.reference]);
 
-  function toggleAudio() {
+  function toggleAudio(text = spokenText, id = "verse") {
     if (typeof window === "undefined" || !window.speechSynthesis) {
       window.alert(copy.audioUnsupported);
       return;
     }
 
-    if (speaking) {
+    if (speaking?.verseKey === speechVerseKey && speaking.id === id) {
+      activeUtterance.current = null;
       window.speechSynthesis.cancel();
-      setSpeaking(false);
+      setSpeaking(null);
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(spokenText);
+    activeUtterance.current = null;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang =
       language === "fr" ? "fr-FR" : language === "sw" ? "sw-KE" : "en-US";
     utterance.rate = 0.95;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    setSpeaking(true);
+    const clearActiveUtterance = () => {
+      if (activeUtterance.current === utterance) {
+        activeUtterance.current = null;
+        setSpeaking(null);
+      }
+    };
+    utterance.onend = clearActiveUtterance;
+    utterance.onerror = clearActiveUtterance;
+    activeUtterance.current = utterance;
+    setSpeaking({ verseKey: speechVerseKey, id });
     window.speechSynthesis.speak(utterance);
+  }
+
+  function isSpeaking(id: string): boolean {
+    return speaking?.verseKey === speechVerseKey && speaking.id === id;
   }
 
   async function toggleRelated() {
@@ -132,16 +160,20 @@ export function VerseCard({
         </p>
       ) : null}
 
-      {verse.readings ? (
+      {readings ? (
         <div className="mt-4 space-y-5">
           <ReadingSection
-            reading={verse.readings.first}
+            reading={readings.first}
             label={copy.firstReading}
+            onListen={() => toggleAudio(firstReadingSpeech, "first")}
+            isSpeaking={isSpeaking("first")}
           />
-          {verse.readings.second ? (
+          {secondReading ? (
             <ReadingSection
-              reading={verse.readings.second}
+              reading={secondReading}
               label={copy.secondReading}
+              onListen={() => toggleAudio(secondReadingSpeech, "second")}
+              isSpeaking={isSpeaking("second")}
             />
           ) : (
             <section>
@@ -154,7 +186,7 @@ export function VerseCard({
             </section>
           )}
           <ReadingSection
-            reading={verse.readings.gospel}
+            reading={readings.gospel}
             label={copy.gospelReading}
           />
         </div>
@@ -191,11 +223,11 @@ export function VerseCard({
       <div className="mt-4 flex flex-wrap gap-2 border-t border-parchment-dark pt-3">
         <button
           type="button"
-          onClick={toggleAudio}
+          onClick={() => toggleAudio()}
           className="inline-flex min-w-34 flex-1 items-center justify-center gap-2 rounded-full bg-navy px-4 py-2.5 text-sm font-semibold text-gold-soft"
         >
-          <span aria-hidden="true">{speaking ? "■" : "▶"}</span>
-          {speaking ? copy.stopListening : copy.listen}
+          <span aria-hidden="true">{isSpeaking("verse") ? "■" : "▶"}</span>
+          {isSpeaking("verse") ? copy.stopListening : copy.listen}
         </button>
         <button
           type="button"
@@ -238,9 +270,13 @@ export function VerseCard({
 function ReadingSection({
   reading,
   label,
+  onListen,
+  isSpeaking = false,
 }: {
   reading: DailyReading;
   label: string;
+  onListen?: () => void;
+  isSpeaking?: boolean;
 }) {
   const { copy } = useSettings();
   const [expanded, setExpanded] = useState(false);
@@ -269,14 +305,29 @@ function ReadingSection({
           </p>
         ))}
       </div>
-      {isLong ? (
-        <button
-          type="button"
-          className="mt-2 text-sm font-semibold text-navy"
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {expanded ? copy.readLess : copy.readMore}
-        </button>
+      {isLong || onListen ? (
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {isLong ? (
+            <button
+              type="button"
+              className="text-sm font-semibold text-navy"
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? copy.readLess : copy.readMore}
+            </button>
+          ) : null}
+          {onListen ? (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy"
+              onClick={onListen}
+              aria-label={`${isSpeaking ? copy.stopListening : copy.listen}: ${label}`}
+            >
+              <span aria-hidden="true">{isSpeaking ? "■" : "▶"}</span>
+              {isSpeaking ? copy.stopListening : copy.listen}
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );
