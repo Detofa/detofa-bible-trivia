@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import { SettingsProvider } from "@/lib/settings-context";
+import { PageViewTracker } from "@/components/PageViewTracker";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -22,7 +23,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-parchment text-navy">
-        <SettingsProvider>{children}</SettingsProvider>
+        <SettingsProvider>
+          <PageViewTracker />
+          {children}
+        </SettingsProvider>
       </body>
     </html>
   );

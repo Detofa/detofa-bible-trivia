@@ -5,6 +5,15 @@ export function getServerConfig() {
     sessionSecret:
       process.env.SESSION_SECRET ??
       "detofa-dev-session-secret-change-me-in-production",
+    smtp: {
+      host: process.env.SMTP_HOST ?? "",
+      port: parseInt(process.env.SMTP_PORT ?? "587", 10),
+      secure: process.env.SMTP_SECURE === "true",
+      username: process.env.SMTP_USER ?? "",
+      password: process.env.SMTP_PASSWORD ?? "",
+      from: process.env.SMTP_FROM ?? "",
+      appBaseUrl: process.env.APP_BASE_URL ?? "",
+    },
     database: {
       dialect: (process.env.DB_DIALECT ?? "sqlite") as "postgres" | "sqlite",
       host: process.env.DB_HOST ?? "localhost",

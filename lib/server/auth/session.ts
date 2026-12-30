@@ -1,13 +1,15 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { getServerConfig } from "../config";
+import type { UserRole } from "@/lib/auth-types";
 
 export const SESSION_COOKIE = "detofa_session";
 const SESSION_DAYS = 7;
 
 export type SessionPayload = {
   userId: string;
-  role: "admin" | "user";
+  role: UserRole;
   email: string;
+  authVersion?: number;
   exp: number;
 };
 
@@ -42,7 +44,17 @@ export function verifySessionToken(token: string): SessionPayload | null {
     if (!payload?.userId || !payload.exp || payload.exp < Date.now()) {
       return null;
     }
-    if (payload.role !== "admin" && payload.role !== "user") {
+    if (
+      payload.role !== "admin" &&
+      payload.role !== "subadmin" &&
+      payload.role !== "user"
+    ) {
+      return null;
+    }
+    if (
+      payload.authVersion !== undefined &&
+      (!Number.isInteger(payload.authVersion) || payload.authVersion < 0)
+    ) {
       return null;
     }
     return payload;

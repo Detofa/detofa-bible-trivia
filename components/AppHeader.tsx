@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useSettings } from "@/lib/settings-context";
 import type { Language } from "@/lib/types";
 
@@ -11,8 +12,27 @@ export function AppHeader({ title }: { title?: string }) {
   return (
     <header className="bg-navy text-gold-soft">
       <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-        <Link href="/" className="flex-1 text-lg font-semibold tracking-tight">
-          {title ?? copy.appTitle}
+        <Link
+          href="/"
+          aria-label={title ?? copy.appTitle}
+          className="flex min-w-0 flex-1 items-center gap-3"
+        >
+          <picture className="flex shrink-0 items-center">
+            <source media="(min-width: 640px)" srcSet="/detofa-logo-long.png" />
+            <Image
+              src="/detofa-logo.png"
+              alt={title ? "" : "Detofa Bible Trivia"}
+              width={1820}
+              height={512}
+              priority
+              className="h-8 w-auto max-w-[120px] object-contain sm:max-w-[210px]"
+            />
+          </picture>
+          {title ? (
+            <span className="hidden truncate text-lg font-semibold tracking-tight md:block">
+              {title}
+            </span>
+          ) : null}
         </Link>
         <select
           aria-label={copy.language}

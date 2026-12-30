@@ -2,7 +2,7 @@ import {
   listAdminQuestions,
   type AdminQuestionKind,
 } from "@/lib/server/admin-question-service";
-import { requireAdmin } from "@/lib/server/auth/service";
+import { requireAnyPermission } from "@/lib/server/auth/service";
 import { ensureDb } from "@/lib/server/db";
 import { jsonError, jsonOk } from "@/lib/server/http";
 import { Language } from "@/lib/server/language";
@@ -17,7 +17,10 @@ export async function GET(request: Request) {
   const path = "/api/admin/questions";
   try {
     await ensureDb();
-    await requireAdmin(request);
+    await requireAnyPermission(request, [
+      "approve_questions",
+      "delete_questions",
+    ]);
     const url = new URL(request.url);
     const kindParam = url.searchParams.get("kind") ?? "all";
     const statusParam = url.searchParams.get("status") ?? "all";

@@ -19,7 +19,7 @@ export default function LoginPage() {
     setError(null);
     try {
       const user = await loginAccount({ email, password });
-      router.push(user.role === "admin" ? "/admin" : "/");
+      router.push(user.role === "user" ? "/" : "/admin");
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Sign in failed.");
@@ -69,6 +69,14 @@ export default function LoginPage() {
           >
             {busy ? "Signing in…" : "Sign in"}
           </button>
+          <p className="text-sm">
+            <Link
+              href="/forgot-password"
+              className="font-semibold text-navy underline"
+            >
+              Forgot password?
+            </Link>
+          </p>
           <p className="text-sm text-muted">
             No account yet?{" "}
             <Link href="/register" className="font-semibold text-navy">

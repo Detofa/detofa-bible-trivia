@@ -1,4 +1,8 @@
 import { User, type UserRole } from "../database/models/user.model";
+import {
+  hasPermission,
+  type UserPermission,
+} from "@/lib/auth-types";
 import { badRequest, forbidden, unauthorized } from "../errors";
 import { hashPassword, verifyPassword } from "./password";
 import {
@@ -15,6 +19,7 @@ export type PublicUser = {
   email: string;
   name: string;
   role: UserRole;
+  permissions: UserPermission[];
 };
 
 export async function registerUser(input: {
@@ -46,6 +51,7 @@ export async function registerUser(input: {
     name,
     passwordHash: hashPassword(password),
     role,
+    permissions: [],
   });
 
   const publicUser = toPublicUser(user);
@@ -53,6 +59,7 @@ export async function registerUser(input: {
     userId: publicUser.id,
     role: publicUser.role,
     email: publicUser.email,
+    authVersion: user.sessionVersion,
   });
   return { user: publicUser, token };
 }
@@ -77,6 +84,7 @@ export async function loginUser(input: {
     userId: publicUser.id,
     role: publicUser.role,
     email: publicUser.email,
+    authVersion: user.sessionVersion,
   });
   return { user: publicUser, token };
 }
@@ -92,6 +100,7 @@ export async function getSessionUser(
 
   const user = await User.findByPk(session.userId);
   if (!user) return null;
+  if ((session.authVersion ?? 0) !== user.sessionVersion) return null;
   return toPublicUser(user);
 }
 
@@ -107,6 +116,32 @@ export async function requireAdmin(request: Request): Promise<PublicUser> {
   const user = await requireUser(request);
   if (user.role !== "admin") {
     throw forbidden("Admin access required.");
+  }
+  return user;
+}
+
+export async function requirePermission(
+  request: Request,
+  permission: UserPermission,
+): Promise<PublicUser> {
+  const user = await requireUser(request);
+  if (!hasPermission(user.role, user.permissions, permission)) {
+    throw forbidden("You do not have permission to perform this action.");
+  }
+  return user;
+}
+
+export async function requireAnyPermission(
+  request: Request,
+  permissions: readonly UserPermission[],
+): Promise<PublicUser> {
+  const user = await requireUser(request);
+  if (
+    !permissions.some((permission) =>
+      hasPermission(user.role, user.permissions, permission),
+    )
+  ) {
+    throw forbidden("You do not have permission to perform this action.");
   }
   return user;
 }
@@ -152,6 +187,7 @@ function toPublicUser(user: User): PublicUser {
     email: user.email,
     name: user.name,
     role: user.role,
+    permissions: user.role === "subadmin" ? user.permissions ?? [] : [],
   };
 }
 

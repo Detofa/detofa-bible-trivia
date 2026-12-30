@@ -34,3 +34,7 @@ export function unauthorized(message: string): ApiError {
 export function forbidden(message: string): ApiError {
   return new ApiError(403, message, "Forbidden");
 }
+
+export function serviceUnavailable(message: string): ApiError {
+  return new ApiError(503, message, "ServiceUnavailable");
+}

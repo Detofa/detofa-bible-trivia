@@ -194,7 +194,6 @@ export async function updateQuestionStatus(input: {
   if (!isQuestionModerationStatus(input.status)) {
     throw badRequest("status must be active, censored, or eliminated.");
   }
-
   const kind = input.kind ?? (await detectKind(input.id));
   if (kind === "trivia") {
     const question = await TriviaQuestion.findByPk(input.id);
@@ -211,6 +210,25 @@ export async function updateQuestionStatus(input: {
   question.status = input.status;
   await question.save();
   return toVerseAdminItem(question);
+}
+
+export async function deleteAdminQuestion(input: {
+  id: string;
+  kind?: AdminQuestionKind;
+}): Promise<void> {
+  const kind = input.kind ?? (await detectKind(input.id));
+  const question =
+    kind === "trivia"
+      ? await TriviaQuestion.findByPk(input.id)
+      : await VerseQuestion.findByPk(input.id);
+  if (!question) {
+    throw notFound(
+      kind === "trivia"
+        ? "Trivia question not found."
+        : "Verse question not found.",
+    );
+  }
+  await question.destroy();
 }
 
 async function detectKind(id: string): Promise<AdminQuestionKind> {

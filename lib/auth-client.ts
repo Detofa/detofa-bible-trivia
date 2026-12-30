@@ -1,8 +1,29 @@
+import {
+  isUserPermission,
+  type UserPermission,
+  type UserRole,
+} from "./auth-types";
+
 export type AuthUser = {
   id: string;
   email: string;
   name: string;
-  role: "admin" | "user";
+  role: UserRole;
+  permissions: UserPermission[];
+};
+
+export type ManagedUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: "subadmin" | "user";
+  permissions: UserPermission[];
+};
+
+export type DailyVisits = {
+  timezone: "UTC+02:00";
+  total: number;
+  visits: { date: string; count: number }[];
 };
 
 async function parseJson(response: Response) {
@@ -13,18 +34,38 @@ async function parseJson(response: Response) {
   return data;
 }
 
-export async function fetchMe(): Promise<AuthUser | null> {
-  const response = await fetch("/api/auth/me", { cache: "no-store" });
-  const data = await parseJson(response);
-  const user = data.user;
-  if (!user || typeof user !== "object") return null;
-  const map = user as Record<string, unknown>;
+function mapAuthUser(value: unknown): AuthUser | null {
+  if (!value || typeof value !== "object") return null;
+  const map = value as Record<string, unknown>;
   return {
     id: String(map.id),
     email: String(map.email),
     name: String(map.name),
-    role: map.role === "admin" ? "admin" : "user",
+    role:
+      map.role === "admin" || map.role === "subadmin" ? map.role : "user",
+    permissions: Array.isArray(map.permissions)
+      ? map.permissions.filter(isUserPermission)
+      : [],
   };
+}
+
+function mapManagedUser(value: unknown): ManagedUser {
+  const map = value as Record<string, unknown>;
+  return {
+    id: String(map.id),
+    email: String(map.email),
+    name: String(map.name),
+    role: map.role === "subadmin" ? "subadmin" : "user",
+    permissions: Array.isArray(map.permissions)
+      ? map.permissions.filter(isUserPermission)
+      : [],
+  };
+}
+
+export async function fetchMe(): Promise<AuthUser | null> {
+  const response = await fetch("/api/auth/me", { cache: "no-store" });
+  const data = await parseJson(response);
+  return mapAuthUser(data.user);
 }
 
 export async function registerAccount(input: {
@@ -38,13 +79,9 @@ export async function registerAccount(input: {
     body: JSON.stringify(input),
   });
   const data = await parseJson(response);
-  const user = data.user as Record<string, unknown>;
-  return {
-    id: String(user.id),
-    email: String(user.email),
-    name: String(user.name),
-    role: user.role === "admin" ? "admin" : "user",
-  };
+  const user = mapAuthUser(data.user);
+  if (!user) throw new Error("Registration response did not include a user.");
+  return user;
 }
 
 export async function loginAccount(input: {
@@ -57,13 +94,9 @@ export async function loginAccount(input: {
     body: JSON.stringify(input),
   });
   const data = await parseJson(response);
-  const user = data.user as Record<string, unknown>;
-  return {
-    id: String(user.id),
-    email: String(user.email),
-    name: String(user.name),
-    role: user.role === "admin" ? "admin" : "user",
-  };
+  const user = mapAuthUser(data.user);
+  if (!user) throw new Error("Login response did not include a user.");
+  return user;
 }
 
 export async function logoutAccount(): Promise<void> {
@@ -95,6 +128,33 @@ export type AdminQuestion = {
   createdAt?: string;
 };
 
+function mapAdminQuestion(value: unknown): AdminQuestion {
+  const row = value as Record<string, unknown>;
+  return {
+    id: String(row.id),
+    kind: row.kind === "trivia" ? "trivia" : "verse",
+    question: String(row.question ?? ""),
+    options: Array.isArray(row.options)
+      ? row.options.map((option) => String(option))
+      : [],
+    correctAnswer: String(row.correctAnswer ?? ""),
+    explanation: String(row.explanation ?? ""),
+    language: String(row.language ?? ""),
+    status:
+      row.status === "censored" || row.status === "eliminated"
+        ? row.status
+        : "active",
+    weekStartDate: row.weekStartDate ? String(row.weekStartDate) : undefined,
+    weekEndDate: row.weekEndDate ? String(row.weekEndDate) : undefined,
+    verseId: row.verseId ? String(row.verseId) : undefined,
+    verseReference: row.verseReference
+      ? String(row.verseReference)
+      : undefined,
+    verseDate: row.verseDate ? String(row.verseDate) : undefined,
+    createdAt: row.createdAt ? String(row.createdAt) : undefined,
+  };
+}
+
 export async function fetchAdminQuestions(query: {
   kind?: string;
   status?: string;
@@ -114,33 +174,9 @@ export async function fetchAdminQuestions(query: {
     cache: "no-store",
   });
   const data = await parseJson(response);
-  const list = Array.isArray(data.questions) ? data.questions : [];
-  return list.map((item) => {
-    const row = item as Record<string, unknown>;
-    return {
-      id: String(row.id),
-      kind: row.kind === "trivia" ? "trivia" : "verse",
-      question: String(row.question ?? ""),
-      options: Array.isArray(row.options)
-        ? row.options.map((option) => String(option))
-        : [],
-      correctAnswer: String(row.correctAnswer ?? ""),
-      explanation: String(row.explanation ?? ""),
-      language: String(row.language ?? ""),
-      status:
-        row.status === "censored" || row.status === "eliminated"
-          ? row.status
-          : "active",
-      weekStartDate: row.weekStartDate ? String(row.weekStartDate) : undefined,
-      weekEndDate: row.weekEndDate ? String(row.weekEndDate) : undefined,
-      verseId: row.verseId ? String(row.verseId) : undefined,
-      verseReference: row.verseReference
-        ? String(row.verseReference)
-        : undefined,
-      verseDate: row.verseDate ? String(row.verseDate) : undefined,
-      createdAt: row.createdAt ? String(row.createdAt) : undefined,
-    };
-  });
+  return Array.isArray(data.questions)
+    ? data.questions.map(mapAdminQuestion)
+    : [];
 }
 
 export async function updateAdminQuestionStatus(input: {
@@ -154,20 +190,79 @@ export async function updateAdminQuestionStatus(input: {
     body: JSON.stringify({ status: input.status, kind: input.kind }),
   });
   const data = await parseJson(response);
-  const row = data.question as Record<string, unknown>;
+  return mapAdminQuestion(data.question);
+}
+
+export async function deleteAdminQuestion(input: {
+  id: string;
+  kind: "trivia" | "verse";
+}): Promise<void> {
+  const response = await fetch(
+    `/api/admin/questions/${input.id}?kind=${input.kind}`,
+    { method: "DELETE" },
+  );
+  await parseJson(response);
+}
+
+export async function fetchManagedUsers(): Promise<ManagedUser[]> {
+  const response = await fetch("/api/admin/users", { cache: "no-store" });
+  const data = await parseJson(response);
+  return Array.isArray(data.users) ? data.users.map(mapManagedUser) : [];
+}
+
+export async function updateManagedUser(input: {
+  id: string;
+  role: "subadmin" | "user";
+  permissions: UserPermission[];
+}): Promise<ManagedUser> {
+  const response = await fetch(`/api/admin/users/${input.id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      role: input.role,
+      permissions: input.permissions,
+    }),
+  });
+  const data = await parseJson(response);
+  return mapManagedUser(data.user);
+}
+
+export async function fetchDailyVisits(): Promise<DailyVisits> {
+  const response = await fetch("/api/admin/analytics/visits", {
+    cache: "no-store",
+  });
+  const data = await parseJson(response);
+  const visits = Array.isArray(data.visits)
+    ? data.visits.map((item) => {
+        const row = item as Record<string, unknown>;
+        return { date: String(row.date), count: Number(row.count) };
+      })
+    : [];
   return {
-    id: String(row.id),
-    kind: row.kind === "trivia" ? "trivia" : "verse",
-    question: String(row.question ?? ""),
-    options: Array.isArray(row.options)
-      ? row.options.map((option) => String(option))
-      : [],
-    correctAnswer: String(row.correctAnswer ?? ""),
-    explanation: String(row.explanation ?? ""),
-    language: String(row.language ?? ""),
-    status:
-      row.status === "censored" || row.status === "eliminated"
-        ? row.status
-        : "active",
+    timezone: "UTC+02:00",
+    total: Number(data.total ?? 0),
+    visits,
   };
+}
+
+export async function requestPasswordReset(email: string): Promise<string> {
+  const response = await fetch("/api/auth/forgot-password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  const data = await parseJson(response);
+  return String(data.message ?? "");
+}
+
+export async function submitPasswordReset(input: {
+  token: string;
+  password: string;
+}): Promise<void> {
+  const response = await fetch("/api/auth/reset-password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  await parseJson(response);
 }

@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { hasPermission } from "@/lib/auth-types";
+import { AdminNavigation } from "@/components/AdminNavigation";
 import { AppHeader } from "@/components/AppHeader";
 import {
+  deleteAdminQuestion,
   fetchAdminQuestions,
   fetchMe,
   logoutAccount,
@@ -24,7 +27,7 @@ export default function AdminPage() {
   );
   const [questions, setQuestions] = useState<AdminQuestion[]>([]);
   const [listStatus, setListStatus] = useState<"idle" | "loading" | "error">(
-    "idle",
+    "loading",
   );
   const [error, setError] = useState<string | null>(null);
   const [kind, setKind] = useState<KindFilter>("all");
@@ -34,34 +37,19 @@ export default function AdminPage() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  const loadQuestions = useCallback(async () => {
-    setListStatus("loading");
-    setError(null);
-    try {
-      const rows = await fetchAdminQuestions({
-        kind,
-        status,
-        language,
-        search: search.trim() || undefined,
-        from: fromDate || undefined,
-        to: toDate || undefined,
-      });
-      setQuestions(rows);
-      setListStatus("idle");
-    } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : "Failed to load questions.",
-      );
-      setListStatus("error");
-    }
-  }, [fromDate, kind, language, search, status, toDate]);
+  const canApproveQuestions =
+    user !== null &&
+    hasPermission(user.role, user.permissions, "approve_questions");
+  const canDeleteQuestions =
+    user !== null &&
+    hasPermission(user.role, user.permissions, "delete_questions");
+  const canReviewQuestions = canApproveQuestions || canDeleteQuestions;
 
   useEffect(() => {
     void (async () => {
       try {
         const me = await fetchMe();
-        if (!me || me.role !== "admin") {
+        if (!me || me.role === "user") {
           setAuthStatus("denied");
           return;
         }
@@ -74,10 +62,43 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    if (authStatus === "ready") {
-      void loadQuestions();
-    }
-  }, [authStatus, loadQuestions]);
+    if (authStatus !== "ready" || !user || !canReviewQuestions) return;
+    let active = true;
+    void fetchAdminQuestions({
+      kind,
+      status,
+      language,
+      search: search.trim() || undefined,
+      from: fromDate || undefined,
+      to: toDate || undefined,
+    })
+      .then((rows) => {
+        if (!active) return;
+        setQuestions(rows);
+        setError(null);
+        setListStatus("idle");
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        setError(
+          caught instanceof Error ? caught.message : "Failed to load questions.",
+        );
+        setListStatus("error");
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    authStatus,
+    canReviewQuestions,
+    fromDate,
+    kind,
+    language,
+    search,
+    status,
+    toDate,
+    user,
+  ]);
 
   async function setQuestionStatus(
     question: AdminQuestion,
@@ -97,6 +118,22 @@ export default function AdminPage() {
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Could not update question.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function deleteQuestion(question: AdminQuestion) {
+    if (!window.confirm("Delete this question permanently?")) return;
+    setBusyId(question.id);
+    setError(null);
+    try {
+      await deleteAdminQuestion({ id: question.id, kind: question.kind });
+      setQuestions((rows) => rows.filter((row) => row.id !== question.id));
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Could not delete question.",
       );
     } finally {
       setBusyId(null);
@@ -126,7 +163,8 @@ export default function AdminPage() {
           <div className="rounded-2xl bg-cream p-6 text-center">
             <h1 className="text-xl font-bold">Admin access required</h1>
             <p className="mt-2 text-sm text-muted">
-              Sign in with an admin account to moderate quiz questions.
+              Sign in with an admin account or a sub-admin account with question
+              permissions.
             </p>
             <div className="mt-5 flex justify-center gap-3">
               <Link
@@ -152,6 +190,7 @@ export default function AdminPage() {
     <div className="min-h-screen">
       <AppHeader title="Admin" />
       <main className="mx-auto max-w-3xl px-4 py-6">
+        {user ? <AdminNavigation user={user} /> : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Link href="/" className="text-sm font-semibold text-navy">
@@ -159,7 +198,7 @@ export default function AdminPage() {
             </Link>
             <h1 className="mt-2 text-2xl font-bold">Question moderation</h1>
             <p className="mt-1 text-sm text-muted">
-              Signed in as {user?.name} ({user?.email}) · admin
+              Signed in as {user?.name} ({user?.email}) · {user?.role}
             </p>
           </div>
           <button
@@ -171,6 +210,7 @@ export default function AdminPage() {
           </button>
         </div>
 
+        {canReviewQuestions ? (
         <section className="mt-5 grid gap-3 rounded-2xl bg-cream p-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-sm font-semibold">
             Kind
@@ -265,15 +305,21 @@ export default function AdminPage() {
             </p>
           )}
         </section>
+        ) : (
+          <p className="mt-5 rounded-2xl bg-cream p-5 text-sm text-muted">
+            Use the admin navigation to open a section you have permission to
+            access.
+          </p>
+        )}
 
-        <p className="mt-3 text-sm text-muted">
+        {canReviewQuestions ? <p className="mt-3 text-sm text-muted">
           {listStatus === "loading"
             ? "Loading questions…"
             : `${questions.length} question${questions.length === 1 ? "" : "s"}`}
-        </p>
+        </p> : null}
         {error ? <p className="mt-2 text-sm text-incorrect">{error}</p> : null}
 
-        <ul className="mt-4 space-y-4">
+        {canReviewQuestions ? <ul className="mt-4 space-y-4">
           {questions.map((question) => (
             <li
               key={`${question.kind}-${question.id}`}
@@ -317,32 +363,44 @@ export default function AdminPage() {
                 </p>
               ) : null}
               <div className="mt-4 flex flex-wrap gap-2">
-                <ModerationButton
-                  label="Keep active"
-                  disabled={busyId === question.id || question.status === "active"}
-                  onClick={() => void setQuestionStatus(question, "active")}
-                />
-                <ModerationButton
-                  label="Censor"
-                  disabled={
-                    busyId === question.id || question.status === "censored"
-                  }
-                  onClick={() => void setQuestionStatus(question, "censored")}
-                />
-                <ModerationButton
-                  label="Eliminate"
-                  danger
-                  disabled={
-                    busyId === question.id || question.status === "eliminated"
-                  }
-                  onClick={() => void setQuestionStatus(question, "eliminated")}
-                />
+                {canApproveQuestions ? (
+                  <>
+                    <ModerationButton
+                      label="Approve / keep active"
+                      disabled={busyId === question.id || question.status === "active"}
+                      onClick={() => void setQuestionStatus(question, "active")}
+                    />
+                    <ModerationButton
+                      label="Censor"
+                      disabled={
+                        busyId === question.id || question.status === "censored"
+                      }
+                      onClick={() => void setQuestionStatus(question, "censored")}
+                    />
+                    <ModerationButton
+                      label="Eliminate"
+                      danger
+                      disabled={
+                        busyId === question.id || question.status === "eliminated"
+                      }
+                      onClick={() => void setQuestionStatus(question, "eliminated")}
+                    />
+                  </>
+                ) : null}
+                {canDeleteQuestions ? (
+                  <ModerationButton
+                    label="Delete"
+                    danger
+                    disabled={busyId === question.id}
+                    onClick={() => void deleteQuestion(question)}
+                  />
+                ) : null}
               </div>
             </li>
           ))}
-        </ul>
+        </ul> : null}
 
-        {listStatus !== "loading" && questions.length === 0 ? (
+        {canReviewQuestions && listStatus !== "loading" && questions.length === 0 ? (
           <p className="mt-6 rounded-2xl bg-cream p-6 text-center text-muted">
             {kind === "trivia"
               ? "No weekly trivia questions match these filters. Weekly trivia is created when someone plays the weekly challenge."

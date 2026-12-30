@@ -1,4 +1,8 @@
-import { buildVerseSegments, type VerseSegment } from "../verse-segments";
+import {
+  buildVerseSegments,
+  parseReferenceRange,
+  type VerseSegment,
+} from "../verse-segments";
 import type { DailyReading, DailyReadings } from "../types";
 import { fetchVerse } from "./bible-source";
 import { localizeReference } from "./bible-books";
@@ -280,6 +284,29 @@ async function fetchDailyReading(
     fetched.text,
     fetched.verses ?? null,
   );
+  const range = parseReferenceRange(canonicalReference);
+  const startReference = canonicalReference.match(/^(.+?:\s*\d+)/)?.[1];
+  if (range && startReference && verses[0]?.number !== range.start) {
+    const fetchedStart = await fetchVerse(startReference, versionCode, language);
+    const firstVerse =
+      fetchedStart?.verses?.find((verse) => verse.number === range.start) ??
+      (fetchedStart && !fetchedStart.verses?.length
+        ? { number: range.start, text: fetchedStart.text }
+        : null);
+    if (!firstVerse) {
+      throw new ApiError(
+        502,
+        `Unable to load the starting verse (${startReference}) for the ${type} reading.`,
+        "BadGateway",
+      );
+    }
+    verses.splice(
+      0,
+      verses.length,
+      firstVerse,
+      ...verses.filter((verse) => verse.number !== range.start),
+    );
+  }
   return {
     type,
     reference: localizeReference(canonicalReference, language),

@@ -112,6 +112,8 @@ async function ensureSchemaPatches(
   const patches =
     dialect === "sqlite"
       ? [
+          `ALTER TABLE users ADD COLUMN permissions JSON NOT NULL DEFAULT '[]'`,
+          `ALTER TABLE users ADD COLUMN sessionVersion INTEGER NOT NULL DEFAULT 0`,
           `ALTER TABLE trivia_questions ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'active'`,
           `ALTER TABLE verse_questions ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'active'`,
           `ALTER TABLE verse_questions ADD COLUMN ageBand VARCHAR(16) NOT NULL DEFAULT 'over10'`,
@@ -122,6 +124,8 @@ async function ensureSchemaPatches(
           `UPDATE trivia_questions SET ageBand = 'over10' WHERE ageBand = 'over15'`,
         ]
       : [
+          `ALTER TABLE users ADD COLUMN IF NOT EXISTS "permissions" JSON NOT NULL DEFAULT '[]'`,
+          `ALTER TABLE users ADD COLUMN IF NOT EXISTS "sessionVersion" INTEGER NOT NULL DEFAULT 0`,
           `ALTER TABLE trivia_questions ADD COLUMN IF NOT EXISTS status VARCHAR(16) NOT NULL DEFAULT 'active'`,
           `ALTER TABLE verse_questions ADD COLUMN IF NOT EXISTS status VARCHAR(16) NOT NULL DEFAULT 'active'`,
           `ALTER TABLE verse_questions ADD COLUMN IF NOT EXISTS "ageBand" VARCHAR(16) NOT NULL DEFAULT 'over10'`,
@@ -153,9 +157,76 @@ async function ensureSchemaPatches(
     await model.sync();
   }
 
+  await migratePageVisitsTable(sequelize, dialect);
+
   // Sequelize-typescript can self-reference FKs when models reload under Next.
   // Always force the real parent tables after sync.
   await ensureForeignKeys(sequelize, dialect);
+}
+
+async function migratePageVisitsTable(
+  sequelize: Sequelize,
+  dialect: "sqlite" | "postgres",
+): Promise<void> {
+  const [rows] =
+    dialect === "sqlite"
+      ? await sequelize.query(`PRAGMA table_info("page_visits")`)
+      : await sequelize.query(
+          `SELECT column_name AS name
+           FROM information_schema.columns
+           WHERE table_schema = current_schema()
+             AND table_name = 'page_visits'`,
+        );
+  const columns = rows as Array<{ name: string }>;
+  if (columns.length === 0) {
+    return;
+  }
+
+  const names = new Set(columns.map((column) => column.name));
+  if (names.has("visitDate") && names.has("count")) {
+    return;
+  }
+  if (!names.has("visitedAt")) {
+    throw new Error(
+      "Cannot migrate page_visits: expected visitDate/count or legacy visitedAt columns.",
+    );
+  }
+
+  await sequelize.transaction(async (transaction) => {
+    await sequelize.query(
+      `CREATE TABLE "page_visits_migrated" (
+        "visitDate" DATE NOT NULL PRIMARY KEY,
+        "count" INTEGER NOT NULL DEFAULT 0
+      )`,
+      { transaction },
+    );
+    if (dialect === "sqlite") {
+      await sequelize.query(
+        `INSERT INTO "page_visits_migrated" ("visitDate", "count")
+         SELECT date("visitedAt", '+2 hours'), COUNT(*)
+         FROM "page_visits"
+         WHERE "visitedAt" IS NOT NULL
+           AND date("visitedAt", '+2 hours') IS NOT NULL
+         GROUP BY date("visitedAt", '+2 hours')`,
+        { transaction },
+      );
+    } else {
+      await sequelize.query(
+        `INSERT INTO "page_visits_migrated" ("visitDate", "count")
+         SELECT (("visitedAt" AT TIME ZONE 'UTC') + INTERVAL '2 hours')::date,
+                COUNT(*)::integer
+         FROM "page_visits"
+         WHERE "visitedAt" IS NOT NULL
+         GROUP BY (("visitedAt" AT TIME ZONE 'UTC') + INTERVAL '2 hours')::date`,
+        { transaction },
+      );
+    }
+    await sequelize.query(`DROP TABLE "page_visits"`, { transaction });
+    await sequelize.query(
+      `ALTER TABLE "page_visits_migrated" RENAME TO "page_visits"`,
+      { transaction },
+    );
+  });
 }
 
 /**

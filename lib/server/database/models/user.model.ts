@@ -8,8 +8,9 @@ import {
   Table,
   Unique,
 } from "sequelize-typescript";
+import type { UserPermission, UserRole } from "@/lib/auth-types";
 
-export type UserRole = "admin" | "user";
+export type { UserRole } from "@/lib/auth-types";
 
 @Table({
   tableName: "users",
@@ -47,4 +48,15 @@ export class User extends Model {
     defaultValue: "user",
   })
   declare role: UserRole;
+
+  @Column({
+    type: DataType.JSON,
+    allowNull: false,
+    defaultValue: [],
+  })
+  declare permissions: UserPermission[];
+
+  @Default(0)
+  @Column(DataType.INTEGER)
+  declare sessionVersion: number;
 }
